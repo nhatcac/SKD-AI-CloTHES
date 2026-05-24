@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html class="h-full" lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+  <title>SKB CLODT - ANN Sketch Recognizer</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary-fixed": "#ffe16d",
+            "on-secondary": "#ffffff",
+            "on-secondary-fixed-variant": "#00419e",
+            "surface-variant": "#e0e3e6",
+            "on-tertiary-fixed-variant": "#474747",
+            "on-error": "#ffffff",
+            "surface-tint": "#705d00",
+            "surface": "#f7fafd",
+            "inverse-on-surface": "#eef1f4",
+            "on-primary-fixed": "#221b00",
+            "secondary": "#2559bd",
+            "secondary-container": "#6c98ff",
+            "on-background": "#181c1e",
+            "surface-container-high": "#e5e8eb",
+            "on-primary-container": "#705e00",
+            "primary": "#705d00",
+            "tertiary": "#5e5e5e",
+            "inverse-surface": "#2d3133",
+            "on-surface-variant": "#4d4732",
+            "on-primary": "#ffffff",
+            "primary-container": "#ffd700",
+            "error": "#ba1a1a",
+            "tertiary-fixed": "#e2e2e2",
+            "on-primary-fixed-variant": "#544600",
+            "on-error-container": "#93000a",
+            "surface-bright": "#f7fafd",
+            "secondary-fixed-dim": "#b1c5ff",
+            "on-tertiary": "#ffffff",
+            "on-surface": "#181c1e",
+            "surface-container-low": "#f1f4f7",
+            "tertiary-container": "#dadada",
+            "on-tertiary-container": "#5f5f5f",
+            "surface-container-lowest": "#ffffff",
+            "on-secondary-container": "#002f76",
+            "surface-dim": "#d7dadd",
+            "on-secondary-fixed": "#001946",
+            "surface-container": "#ebeef1",
+            "background": "#f7fafd",
+            "outline-variant": "#d0c6ab",
+            "primary-fixed-dim": "#e9c400",
+            "error-container": "#ffdad6",
+            "inverse-primary": "#e9c400",
+            "on-tertiary-fixed": "#1b1b1b",
+            "secondary-fixed": "#dae2ff",
+            "tertiary-fixed-dim": "#c6c6c6",
+            "outline": "#7e775f",
+            "surface-container-highest": "#e0e3e6"
+          },
+          borderRadius: {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          spacing: {
+            "unit": "4px",
+            "margin-mobile": "16px",
+            "canvas-padding": "24px",
+            "margin-desktop": "32px",
+            "stack-gap": "12px",
+            "gutter": "16px"
+          },
+          fontFamily: {
+            "label-code": ["JetBrains Mono"],
+            "body-sm": ["Inter"],
+            "headline-lg": ["Montserrat"],
+            "body-md": ["Inter"],
+            "display-lg": ["Montserrat"],
+            "headline-lg-mobile": ["Montserrat"],
+            "button-text": ["Montserrat"]
+          },
+          fontSize: {
+            "label-code": ["12px", { lineHeight: "16px", letterSpacing: "0.05em", fontWeight: "500" }],
+            "body-sm": ["14px", { lineHeight: "20px", fontWeight: "400" }],
+            "headline-lg": ["32px", { lineHeight: "40px", fontWeight: "700" }],
+            "body-md": ["16px", { lineHeight: "24px", fontWeight: "400" }],
+            "display-lg": ["48px", { lineHeight: "56px", fontWeight: "700" }],
+            "headline-lg-mobile": ["24px", { lineHeight: "32px", fontWeight: "700" }],
+            "button-text": ["14px", { lineHeight: "16px", fontWeight: "600" }]
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    .checkerboard-bg {
+      background-image:
+        linear-gradient(45deg, #e0e3e6 25%, transparent 25%, transparent 75%, #e0e3e6 75%, #e0e3e6),
+        linear-gradient(45deg, #e0e3e6 25%, transparent 25%, transparent 75%, #e0e3e6 75%, #e0e3e6);
+      background-size: 16px 16px;
+      background-position: 0 0, 8px 8px;
+      background-color: #f7fafd;
+    }
+    .scrollbar-hide::-webkit-scrollbar {
+      display: none;
+    }
+    .scrollbar-hide {
+      scrollbar-width: none;
+    }
+    body {
+      min-height: max(884px, 100dvh);
+    }
+    #appShell {
+      width: 100%;
+      max-width: 460px;
+      margin: 0 auto;
+      height: 100dvh;
+      background: #f7fafd;
+      position: relative;
+      overflow: hidden;
+      border-left: 1px solid #d0c6ab;
+      border-right: 1px solid #d0c6ab;
+      display: flex;
+      flex-direction: column;
+    }
+    @media (max-width: 768px) {
+      #appShell {
+        max-width: 100%;
+        border-left: 0;
+        border-right: 0;
+      }
+    }
+  </style>
+</head>
+<body class="bg-surface h-full flex flex-col font-body-sm text-on-surface overflow-hidden">
+  <div id="appShell">
+  <header class="w-full top-0 sticky border-b border-outline-variant bg-surface flex justify-between items-center px-margin-mobile py-unit max-w-full z-40">
+    <div class="flex items-center gap-2 text-on-surface-variant p-2 rounded-full">
+      <span class="material-symbols-outlined">draw</span>
+      <span id="modelStatus" class="font-label-code text-label-code text-secondary">ANN: warming up</span>
+    </div>
+    <h1 class="font-headline-lg-mobile text-headline-lg-mobile font-bold text-secondary tracking-tight">SKB CLODT</h1>
+    <div class="flex items-center gap-2">
+      <button id="analyzeBtn" class="font-button-text text-button-text bg-primary-container text-on-primary-container px-4 py-2 rounded-lg hover:opacity-90 transition-colors active:scale-95 duration-100">
+        Analyze
+      </button>
+      <button id="saveBtn" class="font-button-text text-button-text bg-secondary text-on-secondary px-4 py-2 rounded-lg hover:bg-secondary/90 transition-colors active:scale-95 duration-100">
+        Save
+      </button>
+    </div>
+  </header>
+
+  <main class="flex-1 min-h-0 relative overflow-hidden flex flex-col w-full px-margin-mobile py-margin-mobile">
+    <div class="flex-1 min-h-[48dvh] w-full bg-surface-container-lowest border border-surface-variant rounded-xl shadow-sm relative overflow-hidden flex flex-col checkerboard-bg">
+      <canvas id="drawCanvas" class="absolute inset-0 w-full h-full touch-none"></canvas>
+    </div>
+
+    <div id="predictionPanel" class="w-full mt-4 mb-24 flex flex-row gap-stack-gap overflow-x-auto pb-2 snap-x z-20 scrollbar-hide">
+      <div class="flex-shrink-0 w-[150px] bg-surface-container-lowest border-2 border-secondary rounded-lg p-3 flex flex-col gap-2 snap-start shadow-sm relative overflow-hidden">
+        <div class="absolute top-0 left-0 w-full h-1 bg-secondary"></div>
+        <div class="w-full h-16 bg-surface-variant rounded flex items-center justify-center">
+          <span class="material-symbols-outlined text-tertiary">checkroom</span>
+        </div>
+        <div class="flex flex-col gap-1">
+          <span class="font-body-sm text-body-sm text-on-surface font-semibold truncate">Start drawing</span>
+          <span class="font-label-code text-label-code text-secondary font-bold">0.0%</span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[460px] z-50 flex justify-around items-center px-canvas-padding pb-6 pt-2 bg-surface/80 backdrop-blur-xl border-t border-outline-variant shadow-lg rounded-t-full">
+    <button data-tool="pen" class="tool-btn flex flex-col items-center justify-center bg-primary-container text-on-primary-container rounded-full p-stack-gap transition-all duration-200 active:scale-90">
+      <span class="material-symbols-outlined" style="font-variation-settings:'FILL' 1">edit</span>
+    </button>
+    <button data-tool="eraser" class="tool-btn flex flex-col items-center justify-center text-on-surface-variant p-stack-gap hover:text-primary transition-all duration-200 active:scale-90">
+      <span class="material-symbols-outlined">ink_eraser</span>
+    </button>
+    <button id="mobileBrushBtn" class="flex flex-col items-center justify-center text-on-surface-variant p-stack-gap hover:text-primary transition-all duration-200 active:scale-90 relative">
+      <span class="material-symbols-outlined">line_weight</span>
+      <div id="mobileBrushPopover" class="hidden absolute bottom-full mb-2 bg-surface-container-lowest border border-surface-variant rounded-lg p-2 shadow-lg">
+        <input id="mobileBrushInput" type="range" min="2" max="24" value="6" class="w-28 accent-secondary" />
+      </div>
+    </button>
+    <button id="mobilePaletteBtn" class="flex flex-col items-center justify-center text-on-surface-variant p-stack-gap hover:text-primary transition-all duration-200 active:scale-90 relative">
+      <span class="material-symbols-outlined">palette</span>
+      <div id="mobilePalettePopover" class="hidden absolute bottom-full mb-2 bg-surface-container-lowest border border-surface-variant rounded-full p-2 flex gap-2 shadow-lg">
+        <button class="color-choice w-6 h-6 rounded-full border border-surface-variant" data-color="#ffd700"></button>
+        <button class="color-choice w-6 h-6 rounded-full border border-surface-variant" data-color="#2559bd"></button>
+        <button class="color-choice w-6 h-6 rounded-full border border-surface-variant" data-color="#181c1e"></button>
+        <button class="color-choice w-6 h-6 rounded-full border border-surface-variant" data-color="#ba1a1a"></button>
+      </div>
+    </button>
+    <button id="clearBtn" class="flex flex-col items-center justify-center text-error p-stack-gap hover:opacity-80 transition-all duration-200 active:scale-90">
+      <span class="material-symbols-outlined">delete</span>
+    </button>
+  </nav>
+
+  </div>
+
+  <script>
+    const LABELS = ["T-shirt", "Dress", "Jacket", "Pants", "Skirt"];
+    const FEATURE_SIZE = 18;
+
+    class TinyANN {
+      constructor(inputSize, hiddenSize, outputSize) {
+        this.inputSize = inputSize;
+        this.hiddenSize = hiddenSize;
+        this.outputSize = outputSize;
+        this.w1 = new Float32Array(hiddenSize * inputSize);
+        this.b1 = new Float32Array(hiddenSize);
+        this.w2 = new Float32Array(outputSize * hiddenSize);
+        this.b2 = new Float32Array(outputSize);
+        for (let i = 0; i < this.w1.length; i++) this.w1[i] = (Math.random() * 2 - 1) * 0.08;
+        for (let i = 0; i < this.w2.length; i++) this.w2[i] = (Math.random() * 2 - 1) * 0.08;
+      }
+
+      forward(x, cache = true) {
+        const z1 = new Float32Array(this.hiddenSize);
+        const a1 = new Float32Array(this.hiddenSize);
+        for (let h = 0; h < this.hiddenSize; h++) {
+          let sum = this.b1[h];
+          const row = h * this.inputSize;
+          for (let i = 0; i < this.inputSize; i++) sum += this.w1[row + i] * x[i];
+          z1[h] = sum;
+          a1[h] = sum > 0 ? sum : 0;
+        }
+        const z2 = new Float32Array(this.outputSize);
+        let maxLogit = -Infinity;
+        for (let o = 0; o < this.outputSize; o++) {
+          let sum = this.b2[o];
+          const row = o * this.hiddenSize;
+          for (let h = 0; h < this.hiddenSize; h++) sum += this.w2[row + h] * a1[h];
+          z2[o] = sum;
+          if (sum > maxLogit) maxLogit = sum;
+        }
+        const probs = new Float32Array(this.outputSize);
+        let expSum = 0;
+        for (let o = 0; o < this.outputSize; o++) {
+          const e = Math.exp(z2[o] - maxLogit);
+          probs[o] = e;
+          expSum += e;
+        }
+        for (let o = 0; o < this.outputSize; o++) probs[o] /= expSum;
+        return cache ? { z1, a1, probs } : { probs };
+      }
+
+      train(samples, labels, epochs = 90, lr = 0.025, batchSize = 16, onEpoch) {
+        const idx = [...Array(samples.length).keys()];
+        for (let epoch = 0; epoch < epochs; epoch++) {
+          for (let i = idx.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [idx[i], idx[j]] = [idx[j], idx[i]];
+          }
+          let epochLoss = 0;
+          for (let start = 0; start < idx.length; start += batchSize) {
+            const end = Math.min(start + batchSize, idx.length);
+            const gw1 = new Float32Array(this.w1.length);
+            const gb1 = new Float32Array(this.b1.length);
+            const gw2 = new Float32Array(this.w2.length);
+            const gb2 = new Float32Array(this.b2.length);
+
+            for (let bi = start; bi < end; bi++) {
+              const sampleIndex = idx[bi];
+              const x = samples[sampleIndex];
+              const y = labels[sampleIndex];
+              const { z1, a1, probs } = this.forward(x, true);
+              epochLoss += -Math.log(Math.max(probs[y], 1e-8));
+
+              const dOut = new Float32Array(this.outputSize);
+              for (let o = 0; o < this.outputSize; o++) dOut[o] = probs[o];
+              dOut[y] -= 1;
+
+              for (let o = 0; o < this.outputSize; o++) {
+                gb2[o] += dOut[o];
+                const row = o * this.hiddenSize;
+                for (let h = 0; h < this.hiddenSize; h++) {
+                  gw2[row + h] += dOut[o] * a1[h];
+                }
+              }
+
+              const dHidden = new Float32Array(this.hiddenSize);
+              for (let h = 0; h < this.hiddenSize; h++) {
+                let grad = 0;
+                for (let o = 0; o < this.outputSize; o++) grad += this.w2[o * this.hiddenSize + h] * dOut[o];
+                dHidden[h] = z1[h] > 0 ? grad : 0;
+                gb1[h] += dHidden[h];
+                const row = h * this.inputSize;
+                for (let i = 0; i < this.inputSize; i++) {
+                  gw1[row + i] += dHidden[h] * x[i];
+                }
+              }
+            }
+
+            const scale = lr / (end - start);
+            for (let i = 0; i < this.w1.length; i++) this.w1[i] -= scale * gw1[i];
+            for (let i = 0; i < this.b1.length; i++) this.b1[i] -= scale * gb1[i];
+            for (let i = 0; i < this.w2.length; i++) this.w2[i] -= scale * gw2[i];
+            for (let i = 0; i < this.b2.length; i++) this.b2[i] -= scale * gb2[i];
+          }
+          if (onEpoch && (epoch % 10 === 0 || epoch === epochs - 1)) {
+            onEpoch(epoch + 1, epochLoss / samples.length);
+          }
+        }
+      }
+
+      predict(x) {
+        return this.forward(x, false).probs;
+      }
+    }
+
+    const canvas = document.getElementById("drawCanvas");
+    const ctx = canvas.getContext("2d");
+    const modelStatus = document.getElementById("modelStatus");
+    const predictionPanel = document.getElementById("predictionPanel");
+    const state = {
+      model: null,
+      drawing: false,
+      tool: "pen",
+      brushSize: 6,
+      color: "#2559bd",
+      lastPoint: null,
+      predictTimer: null
+    };
+
+    const CLASS_INDEX = {
+      tshirt: 0,
+      dress: 1,
+      jacket: 2,
+      pants: 3,
+      skirt: 4
+    };
+
+    function resizeCanvas() {
+      const ratio = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const backup = document.createElement("canvas");
+      backup.width = canvas.width;
+      backup.height = canvas.height;
+      if (backup.width > 0 && backup.height > 0) backup.getContext("2d").drawImage(canvas, 0, 0);
+      canvas.width = Math.max(1, Math.floor(rect.width * ratio));
+      canvas.height = Math.max(1, Math.floor(rect.height * ratio));
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.scale(ratio, ratio);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      if (backup.width > 0 && backup.height > 0) {
+        ctx.drawImage(backup, 0, 0, backup.width, backup.height, 0, 0, rect.width, rect.height);
+      }
+    }
+
+    function canvasPoint(event) {
+      const rect = canvas.getBoundingClientRect();
+      return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+    }
+
+    function drawSegment(from, to) {
+      ctx.beginPath();
+      ctx.globalCompositeOperation = state.tool === "eraser" ? "destination-out" : "source-over";
+      ctx.strokeStyle = state.color;
+      ctx.lineWidth = state.tool === "eraser" ? state.brushSize * 1.5 : state.brushSize;
+      ctx.moveTo(from.x, from.y);
+      ctx.lineTo(to.x, to.y);
+      ctx.stroke();
+    }
+
+    function pointerDown(event) {
+      state.drawing = true;
+      state.lastPoint = canvasPoint(event);
+      drawSegment(state.lastPoint, state.lastPoint);
+      canvas.setPointerCapture(event.pointerId);
+    }
+
+    function pointerMove(event) {
+      if (!state.drawing) return;
+      const next = canvasPoint(event);
+      drawSegment(state.lastPoint, next);
+      state.lastPoint = next;
+      schedulePredict();
+    }
+
+    function pointerUp(event) {
+      if (!state.drawing) return;
+      state.drawing = false;
+      canvas.releasePointerCapture(event.pointerId);
+      runPrediction();
+    }
+
+    function clearCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      ctx.clearRect(0, 0, rect.width, rect.height);
+      renderPredictions(LABELS.map((name, i) => ({ name, score: i === 0 ? 0 : 0 })));
+    }
+
+    function setTool(tool) {
+      state.tool = tool;
+      document.querySelectorAll(".tool-btn").forEach((btn) => {
+        const active = btn.dataset.tool === tool;
+        btn.classList.toggle("bg-primary-container", active);
+        btn.classList.toggle("text-on-primary-container", active);
+        btn.classList.toggle("text-on-surface-variant", !active);
+      });
+    }
+
+    function dilateBinary(binary, size, iterations = 1) {
+      let current = binary;
+      for (let step = 0; step < iterations; step++) {
+        const next = new Uint8Array(size * size);
+        for (let y = 0; y < size; y++) {
+          for (let x = 0; x < size; x++) {
+            const idx = y * size + x;
+            if (!current[idx]) continue;
+            for (let dy = -1; dy <= 1; dy++) {
+              for (let dx = -1; dx <= 1; dx++) {
+                const nx = x + dx;
+                const ny = y + dy;
+                if (nx < 0 || ny < 0 || nx >= size || ny >= size) continue;
+                next[ny * size + nx] = 1;
+              }
+            }
+          }
+        }
+        current = next;
+      }
+      return current;
+    }
+
+    function fillClosedRegions(binary, size) {
+      const visited = new Uint8Array(size * size);
+      const queue = new Int32Array(size * size);
+      let head = 0;
+      let tail = 0;
+
+      const tryPush = (x, y) => {
+        if (x < 0 || y < 0 || x >= size || y >= size) return;
+        const idx = y * size + x;
+        if (binary[idx] || visited[idx]) return;
+        visited[idx] = 1;
+        queue[tail++] = idx;
+      };
+
+      for (let x = 0; x < size; x++) {
+        tryPush(x, 0);
+        tryPush(x, size - 1);
+      }
+      for (let y = 0; y < size; y++) {
+        tryPush(0, y);
+        tryPush(size - 1, y);
+      }
+
+      while (head < tail) {
+        const idx = queue[head++];
+        const x = idx % size;
+        const y = (idx - x) / size;
+        tryPush(x - 1, y);
+        tryPush(x + 1, y);
+        tryPush(x, y - 1);
+        tryPush(x, y + 1);
+      }
+
+      const solid = new Float32Array(size * size);
+      for (let i = 0; i < solid.length; i++) {
+        if (binary[i] || !visited[i]) solid[i] = 1;
+      }
+      return solid;
+    }
+
+    function extractFeatures(sourceCanvas) {
+      const srcCtx = sourceCanvas.getContext("2d");
+      const srcData = srcCtx.getImageData(0, 0, sourceCanvas.width, sourceCanvas.height).data;
+      let minX = sourceCanvas.width, minY = sourceCanvas.height, maxX = -1, maxY = -1;
+      for (let y = 0; y < sourceCanvas.height; y++) {
+        for (let x = 0; x < sourceCanvas.width; x++) {
+          const alpha = srcData[(y * sourceCanvas.width + x) * 4 + 3];
+          if (alpha > 16) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+      if (maxX < 0) return null;
+
+      const boxW = maxX - minX + 1;
+      const boxH = maxY - minY + 1;
+      const size = FEATURE_SIZE;
+      const norm = document.createElement("canvas");
+      norm.width = size;
+      norm.height = size;
+      const nctx = norm.getContext("2d");
+      nctx.fillStyle = "#ffffff";
+      nctx.fillRect(0, 0, size, size);
+      const scale = Math.min((size - 4) / boxW, (size - 4) / boxH);
+      const drawW = boxW * scale;
+      const drawH = boxH * scale;
+      const dx = (size - drawW) / 2;
+      const dy = (size - drawH) / 2;
+      nctx.drawImage(sourceCanvas, minX, minY, boxW, boxH, dx, dy, drawW, drawH);
+
+      const pixel = nctx.getImageData(0, 0, size, size).data;
+      const stroke = new Float32Array(size * size);
+      for (let i = 0; i < stroke.length; i++) {
+        const r = pixel[i * 4];
+        const g = pixel[i * 4 + 1];
+        const b = pixel[i * 4 + 2];
+        const alpha = pixel[i * 4 + 3] / 255;
+        const lum = (r + g + b) / 765;
+        stroke[i] = (1 - lum) * alpha;
+      }
+
+      const binary = new Uint8Array(size * size);
+      for (let i = 0; i < stroke.length; i++) {
+        if (stroke[i] > 0.16) binary[i] = 1;
+      }
+
+      const closed = dilateBinary(binary, size, 1);
+      const solid = fillClosedRegions(closed, size);
+      const input = new Float32Array(size * size);
+      for (let i = 0; i < input.length; i++) {
+        input[i] = Math.min(1, stroke[i] * 0.4 + solid[i] * 0.9);
+      }
+
+      return { input, stroke, solid, size };
+    }
+
+    function computeSketchMetrics(featurePack) {
+      if (!featurePack) return null;
+      const solid = featurePack.solid;
+      const size = featurePack.size;
+      const threshold = 0.5;
+      let minX = size, minY = size, maxX = -1, maxY = -1;
+      let totalInk = 0;
+
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const v = solid[y * size + x];
+          totalInk += v;
+          if (v > threshold) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+
+      if (maxX < 0 || maxY < 0 || totalInk < 1) {
+        return null;
+      }
+
+      const width = Math.max(1, maxX - minX + 1);
+      const height = Math.max(1, maxY - minY + 1);
+      const yUpper = Math.floor(minY + height * 0.25);
+      const yMid = Math.floor(minY + height * 0.5);
+      const yBottom = Math.floor(minY + height * 0.8);
+      const xMid = Math.floor(minX + width * 0.5);
+
+      const widthAtRow = (row) => {
+        let l = size, r = -1;
+        for (let x = minX; x <= maxX; x++) {
+          if (solid[row * size + x] > threshold) {
+            if (x < l) l = x;
+            if (x > r) r = x;
+          }
+        }
+        return r >= l ? (r - l + 1) : 0;
+      };
+
+      const countSegmentsAtRow = (row) => {
+        let seg = 0;
+        let run = 0;
+        const minRun = Math.max(2, Math.floor(width * 0.08));
+        for (let x = minX; x <= maxX; x++) {
+          const on = solid[row * size + x] > threshold;
+          if (on) {
+            run++;
+          } else {
+            if (run >= minRun) seg++;
+            run = 0;
+          }
+        }
+        if (run >= minRun) seg++;
+        return seg;
+      };
+
+      const regionDensity = (x0, x1, y0, y1) => {
+        let count = 0;
+        let area = 0;
+        for (let y = y0; y <= y1; y++) {
+          for (let x = x0; x <= x1; x++) {
+            count += solid[y * size + x] > threshold ? 1 : 0;
+            area++;
+          }
+        }
+        return area > 0 ? count / area : 0;
+      };
+
+      const xQuarter = Math.floor(minX + width * 0.25);
+      const xThreeQuarter = Math.floor(minX + width * 0.75);
+      const yHalf = Math.floor(minY + height * 0.5);
+      const yLowerStart = Math.floor(minY + height * 0.68);
+      const yTopEnd = Math.floor(minY + height * 0.28);
+
+      const centerBandMin = Math.max(minX, xMid - Math.floor(width * 0.12));
+      const centerBandMax = Math.min(maxX, xMid + Math.floor(width * 0.12));
+      const leftUpper = regionDensity(minX, xQuarter, minY, yHalf);
+      const rightUpper = regionDensity(xThreeQuarter, maxX, minY, yHalf);
+      const centerTop = regionDensity(centerBandMin, centerBandMax, minY, yTopEnd);
+      const centerLower = regionDensity(centerBandMin, centerBandMax, yLowerStart, maxY);
+      const leftLower = regionDensity(minX, xQuarter, yLowerStart, maxY);
+      const rightLower = regionDensity(xThreeQuarter, maxX, yLowerStart, maxY);
+      const lowerSegments = countSegmentsAtRow(yBottom);
+      const bottomSegments = countSegmentsAtRow(Math.max(minY, maxY - 1));
+
+      return {
+        aspect: width / height,
+        widthUpper: widthAtRow(yUpper) / width,
+        widthMid: widthAtRow(yMid) / width,
+        widthBottom: widthAtRow(yBottom) / width,
+        sleeveMass: leftUpper + rightUpper,
+        centerTop,
+        centerLower,
+        leftLower,
+        rightLower,
+        lowerSegments,
+        bottomSegments
+      };
+    }
+
+    function softmaxFromLogits(logits) {
+      let max = -Infinity;
+      for (let i = 0; i < logits.length; i++) {
+        if (logits[i] > max) max = logits[i];
+      }
+      const out = new Float32Array(logits.length);
+      let sum = 0;
+      for (let i = 0; i < logits.length; i++) {
+        out[i] = Math.exp(logits[i] - max);
+        sum += out[i];
+      }
+      for (let i = 0; i < logits.length; i++) out[i] /= sum;
+      return out;
+    }
+
+    function refineProbabilities(baseProbs, metrics) {
+      if (!metrics) return baseProbs;
+      const logits = new Float32Array(baseProbs.length);
+      for (let i = 0; i < baseProbs.length; i++) logits[i] = Math.log(Math.max(baseProbs[i], 1e-7));
+
+      const sleevesStrong = metrics.widthUpper > metrics.widthMid * 1.16 && metrics.sleeveMass > 0.24;
+      const flareStrong = metrics.widthBottom > metrics.widthMid * 1.15;
+      const rectangularBody = Math.abs(metrics.widthBottom - metrics.widthMid) < 0.12 && metrics.widthUpper > metrics.widthMid * 1.07;
+      const pantsSplit = metrics.lowerSegments >= 2
+        && metrics.bottomSegments >= 2
+        && metrics.centerLower < 0.36
+        && (metrics.leftLower + metrics.rightLower) > 0.82;
+
+      if (sleevesStrong) {
+        logits[CLASS_INDEX.tshirt] += 0.75;
+        logits[CLASS_INDEX.jacket] += 0.45;
+        logits[CLASS_INDEX.dress] -= 0.35;
+        logits[CLASS_INDEX.skirt] -= 0.45;
+        logits[CLASS_INDEX.pants] -= 0.8;
+      }
+      if (sleevesStrong && !flareStrong) {
+        logits[CLASS_INDEX.tshirt] += 0.7;
+      }
+      if (flareStrong) {
+        logits[CLASS_INDEX.skirt] += 0.8;
+        logits[CLASS_INDEX.dress] += 0.62;
+        logits[CLASS_INDEX.tshirt] -= 0.45;
+        logits[CLASS_INDEX.pants] -= 0.35;
+      }
+      if (rectangularBody) {
+        logits[CLASS_INDEX.tshirt] += 0.34;
+      }
+      if (pantsSplit) {
+        logits[CLASS_INDEX.pants] += 1.05;
+        logits[CLASS_INDEX.skirt] -= 0.3;
+        logits[CLASS_INDEX.dress] -= 0.2;
+      } else {
+        logits[CLASS_INDEX.pants] -= 2.2;
+      }
+      if (metrics.aspect < 0.64 && metrics.widthBottom > metrics.widthUpper * 1.12) {
+        logits[CLASS_INDEX.dress] += 0.6;
+        logits[CLASS_INDEX.skirt] += 0.45;
+        logits[CLASS_INDEX.pants] -= 0.5;
+      }
+      if (metrics.centerTop < 0.08 && sleevesStrong) {
+        logits[CLASS_INDEX.tshirt] += 0.22;
+      }
+      if (!sleevesStrong && metrics.widthBottom > metrics.widthUpper * 1.1) {
+        logits[CLASS_INDEX.dress] += 0.4;
+        logits[CLASS_INDEX.skirt] += 0.35;
+      }
+      return softmaxFromLogits(logits);
+    }
+
+    function renderPredictions(items) {
+      const top3 = [...items].sort((a, b) => b.score - a.score).slice(0, 3);
+      predictionPanel.innerHTML = top3.map((item, index) => `
+        <div class="flex-shrink-0 w-[150px] bg-surface-container-lowest ${index === 0 ? "border-2 border-secondary shadow-sm" : "border border-surface-variant opacity-80"} rounded-lg p-3 flex flex-col gap-2 snap-start relative overflow-hidden">
+          ${index === 0 ? '<div class="absolute top-0 left-0 w-full h-1 bg-secondary"></div>' : ""}
+          <div class="w-full h-16 bg-surface-variant rounded flex items-center justify-center">
+            <span class="material-symbols-outlined text-tertiary">checkroom</span>
+          </div>
+          <div class="flex flex-col gap-1">
+            <span class="font-body-sm text-body-sm text-on-surface ${index === 0 ? "font-semibold" : ""} truncate">${item.name}</span>
+            <span class="font-label-code text-label-code ${index === 0 ? "text-secondary font-bold" : "text-on-surface-variant"}">${(item.score * 100).toFixed(1)}%</span>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function runPrediction() {
+      if (!state.model) return;
+      const featurePack = extractFeatures(canvas);
+      if (!featurePack) {
+        renderPredictions(LABELS.map((name) => ({ name, score: 0 })));
+        return;
+      }
+      const baseProbs = state.model.predict(featurePack.input);
+      const metrics = computeSketchMetrics(featurePack);
+      const probs = refineProbabilities(baseProbs, metrics);
+      const data = LABELS.map((name, i) => ({ name, score: probs[i] || 0 }));
+      renderPredictions(data);
+    }
+
+    function schedulePredict() {
+      if (state.predictTimer) clearTimeout(state.predictTimer);
+      state.predictTimer = setTimeout(runPrediction, 180);
+    }
+
+    function trainingSamples() {
+      const classes = LABELS.length;
+      const samples = [];
+      const labels = [];
+      const synth = document.createElement("canvas");
+      synth.width = 140;
+      synth.height = 140;
+      const sctx = synth.getContext("2d");
+
+      const noisy = (base, amount) => base + (Math.random() * 2 - 1) * amount;
+      const stroke = (pts, line) => {
+        sctx.beginPath();
+        sctx.lineWidth = line;
+        sctx.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) sctx.lineTo(pts[i][0], pts[i][1]);
+        sctx.stroke();
+      };
+
+      const drawPrototype = (idx) => {
+        sctx.clearRect(0, 0, synth.width, synth.height);
+        sctx.strokeStyle = "#111111";
+        sctx.lineCap = "round";
+        sctx.lineJoin = "round";
+        const line = noisy(8, 2);
+
+        sctx.save();
+        sctx.translate(70 + noisy(0, 8), 70 + noisy(0, 8));
+        sctx.rotate(noisy(0, 0.2));
+        const scale = noisy(1, 0.1);
+        sctx.scale(scale, scale);
+        sctx.translate(-70, -70);
+
+        if (idx === 0) {
+          if (Math.random() > 0.5) {
+            stroke([[35, 46], [52, 33], [65, 41], [75, 41], [88, 33], [106, 46], [93, 56], [92, 108], [48, 108], [48, 56], [35, 46]], line);
+          } else {
+            stroke([[34, 48], [52, 34], [65, 44], [73, 38], [88, 34], [106, 48], [93, 58], [90, 106], [50, 106], [48, 58], [34, 48]], line);
+          }
+        } else if (idx === 1) {
+          if (Math.random() > 0.5) {
+            stroke([[56, 34], [83, 34], [95, 54], [110, 108], [30, 108], [44, 54], [56, 34]], line);
+          } else {
+            stroke([[54, 36], [86, 36], [98, 52], [108, 108], [32, 108], [42, 52], [54, 36]], line);
+          }
+        } else if (idx === 2) {
+          stroke([[34, 40], [50, 28], [66, 40], [74, 40], [90, 28], [106, 40], [96, 54], [96, 112], [44, 112], [44, 54], [34, 40]], line);
+          stroke([[58, 42], [58, 112]], Math.max(3, line - 3));
+          stroke([[82, 42], [82, 112]], Math.max(3, line - 3));
+        } else if (idx === 3) {
+          stroke([[45, 28], [58, 28], [58, 70], [40, 112], [26, 112], [45, 70], [45, 28]], line);
+          stroke([[82, 28], [95, 28], [95, 70], [114, 112], [100, 112], [82, 70], [82, 28]], line);
+          stroke([[58, 28], [82, 28]], Math.max(3, line - 3));
+        } else if (idx === 4) {
+          stroke([[48, 42], [92, 42], [111, 108], [29, 108], [48, 42]], line);
+          stroke([[52, 46], [88, 46]], Math.max(3, line - 3));
+        }
+        sctx.restore();
+      };
+
+      for (let c = 0; c < classes; c++) {
+        for (let i = 0; i < 150; i++) {
+          drawPrototype(c);
+          const featurePack = extractFeatures(synth);
+          if (featurePack) {
+            samples.push(featurePack.input);
+            labels.push(c);
+          }
+        }
+      }
+      return { samples, labels };
+    }
+
+    function togglePopover(buttonId, popoverId) {
+      const btn = document.getElementById(buttonId);
+      const popover = document.getElementById(popoverId);
+      if (!btn || !popover) return;
+      btn.addEventListener("click", () => popover.classList.toggle("hidden"));
+      document.addEventListener("click", (event) => {
+        if (!btn.contains(event.target) && !popover.contains(event.target)) popover.classList.add("hidden");
+      });
+    }
+
+    function bindUi() {
+      resizeCanvas();
+      window.addEventListener("resize", resizeCanvas);
+      canvas.addEventListener("pointerdown", pointerDown);
+      canvas.addEventListener("pointermove", pointerMove);
+      canvas.addEventListener("pointerup", pointerUp);
+      canvas.addEventListener("pointerleave", pointerUp);
+
+      document.querySelectorAll("[data-tool]").forEach((btn) => {
+        btn.addEventListener("click", () => setTool(btn.dataset.tool));
+      });
+
+      document.querySelectorAll(".color-choice").forEach((btn) => {
+        btn.style.backgroundColor = btn.dataset.color;
+        btn.addEventListener("click", () => {
+          state.color = btn.dataset.color;
+          setTool("pen");
+          document.querySelectorAll(".color-choice").forEach((b) => b.classList.remove("ring-2", "ring-secondary", "ring-offset-2"));
+          btn.classList.add("ring-2", "ring-secondary", "ring-offset-2");
+        });
+      });
+
+      const brushInputs = [document.getElementById("mobileBrushInput")].filter(Boolean);
+      brushInputs.forEach((input) => {
+        input.addEventListener("input", (event) => {
+          state.brushSize = Number(event.target.value);
+          brushInputs.forEach((other) => {
+            if (other !== event.target) other.value = event.target.value;
+          });
+        });
+      });
+
+      document.getElementById("clearBtn").addEventListener("click", clearCanvas);
+      document.getElementById("analyzeBtn").addEventListener("click", runPrediction);
+      document.getElementById("saveBtn").addEventListener("click", () => {
+        const link = document.createElement("a");
+        link.href = canvas.toDataURL("image/png");
+        link.download = `skb-clodt-${Date.now()}.png`;
+        link.click();
+      });
+
+      togglePopover("mobileBrushBtn", "mobileBrushPopover");
+      togglePopover("mobilePaletteBtn", "mobilePalettePopover");
+      setTool("pen");
+      clearCanvas();
+    }
+
+    async function boot() {
+      bindUi();
+      modelStatus.textContent = "ANN: generating synthetic set";
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      const { samples, labels } = trainingSamples();
+      modelStatus.textContent = "ANN: training";
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      const model = new TinyANN(FEATURE_SIZE * FEATURE_SIZE, 48, LABELS.length);
+      model.train(samples, labels, 52, 0.03, 24, (epoch, loss) => {
+        modelStatus.textContent = `ANN: epoch ${epoch}/52 loss ${loss.toFixed(3)}`;
+      });
+      state.model = model;
+      modelStatus.textContent = "ANN: ready";
+      runPrediction();
+    }
+
+    boot();
+  </script>
+</body>
+</html>
